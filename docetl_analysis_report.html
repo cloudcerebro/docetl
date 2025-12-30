@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>DocETL Codebase Analysis Report</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">DocETL Codebase Analysis Report</h1>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#docetl-codebase-analysis-report"
+id="toc-docetl-codebase-analysis-report">DocETL Codebase Analysis
+Report</a>
+<ul>
+<li><a href="#executive-summary" id="toc-executive-summary">Executive
+Summary</a>
+<ul>
+<li><a href="#project-overview" id="toc-project-overview">Project
+Overview</a></li>
+<li><a href="#key-findings" id="toc-key-findings">Key Findings</a></li>
+<li><a href="#strategic-recommendations"
+id="toc-strategic-recommendations">Strategic Recommendations</a></li>
+</ul></li>
+<li><a href="#current-implementation-analysis"
+id="toc-current-implementation-analysis">Current Implementation
+Analysis</a>
+<ul>
+<li><a href="#architecture-overview"
+id="toc-architecture-overview">Architecture Overview</a></li>
+<li><a href="#core-capabilities" id="toc-core-capabilities">Core
+Capabilities</a></li>
+<li><a href="#technology-stack" id="toc-technology-stack">Technology
+Stack</a></li>
+<li><a href="#inputoutput-formats"
+id="toc-inputoutput-formats">Input/Output Formats</a></li>
+</ul></li>
+<li><a href="#gap-analysis" id="toc-gap-analysis">Gap Analysis</a>
+<ul>
+<li><a href="#code-quality-gaps" id="toc-code-quality-gaps">Code Quality
+Gaps</a></li>
+<li><a href="#feature-gaps" id="toc-feature-gaps">Feature Gaps</a></li>
+<li><a href="#testing-gaps" id="toc-testing-gaps">Testing Gaps</a></li>
+<li><a href="#documentation-gaps"
+id="toc-documentation-gaps">Documentation Gaps</a></li>
+</ul></li>
+<li><a href="#enhancement-recommendations"
+id="toc-enhancement-recommendations">Enhancement Recommendations</a>
+<ul>
+<li><a href="#performance-enhancements"
+id="toc-performance-enhancements">Performance Enhancements</a></li>
+<li><a href="#feature-enhancements"
+id="toc-feature-enhancements">Feature Enhancements</a></li>
+<li><a href="#technical-debt-resolution"
+id="toc-technical-debt-resolution">Technical Debt Resolution</a></li>
+<li><a href="#testing-improvements"
+id="toc-testing-improvements">Testing Improvements</a></li>
+<li><a href="#documentation-enhancements"
+id="toc-documentation-enhancements">Documentation Enhancements</a></li>
+<li><a href="#security-enhancements"
+id="toc-security-enhancements">Security Enhancements</a></li>
+</ul></li>
+<li><a href="#roadmap-recommendations"
+id="toc-roadmap-recommendations">Roadmap Recommendations</a>
+<ul>
+<li><a href="#quick-wins-1-2-weeks" id="toc-quick-wins-1-2-weeks">Quick
+Wins (1-2 Weeks)</a></li>
+<li><a href="#short-term-1-2-months"
+id="toc-short-term-1-2-months">Short-Term (1-2 Months)</a></li>
+<li><a href="#medium-term-3-6-months"
+id="toc-medium-term-3-6-months">Medium-Term (3-6 Months)</a></li>
+<li><a href="#long-term-6-12-months"
+id="toc-long-term-6-12-months">Long-Term (6-12 Months)</a></li>
+</ul></li>
+<li><a href="#appendix-key-file-reference"
+id="toc-appendix-key-file-reference">Appendix: Key File Reference</a>
+<ul>
+<li><a href="#core-execution" id="toc-core-execution">Core
+Execution</a></li>
+<li><a href="#operations" id="toc-operations">Operations</a></li>
+<li><a href="#optimization" id="toc-optimization">Optimization</a></li>
+<li><a href="#configuration"
+id="toc-configuration">Configuration</a></li>
+</ul></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="docetl-codebase-analysis-report">DocETL Codebase Analysis
+Report</h1>
+<p><strong>Version:</strong> 0.2.5 <strong>Analysis Date:</strong>
+December 29, 2025 <strong>Project:</strong> DocETL - Powering Complex
+Document Processing Pipelines <strong>Author:</strong> UC Berkeley EPIC
+Lab (Shreya Shankar) <strong>License:</strong> MIT</p>
+<hr />
+<h2 id="executive-summary">Executive Summary</h2>
+<h3 id="project-overview">Project Overview</h3>
+<p>DocETL is a sophisticated framework for creating and executing data
+processing pipelines, specifically designed for complex document
+processing tasks powered by Large Language Models (LLMs). The project
+provides two main interfaces:</p>
+<ol type="1">
+<li><strong>DocWrangler</strong> - An interactive UI playground for
+iterative prompt engineering and pipeline development</li>
+<li><strong>Python Package</strong> - Production-ready CLI and Python
+API for executing pipelines</li>
+</ol>
+<h3 id="key-findings">Key Findings</h3>
+<table>
+<colgroup>
+<col style="width: 37%" />
+<col style="width: 29%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Category</th>
+<th>Status</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Architecture</strong></td>
+<td>Strong</td>
+<td>Pull-based DAG execution with lazy evaluation and transparent
+caching</td>
+</tr>
+<tr>
+<td><strong>Operations</strong></td>
+<td>Mature</td>
+<td>18 core operations covering transformation, aggregation, and entity
+resolution</td>
+</tr>
+<tr>
+<td><strong>LLM Integration</strong></td>
+<td>Excellent</td>
+<td>Universal support for 100+ LLM providers via litellm</td>
+</tr>
+<tr>
+<td><strong>Optimization</strong></td>
+<td>Advanced</td>
+<td>Dual optimization systems (V1 + MOAR) for automatic pipeline
+improvement</td>
+</tr>
+<tr>
+<td><strong>Testing</strong></td>
+<td>Good</td>
+<td>10,000+ lines of test code with comprehensive fixtures</td>
+</tr>
+<tr>
+<td><strong>Documentation</strong></td>
+<td>Good</td>
+<td>65+ markdown files covering operators, examples, and API
+reference</td>
+</tr>
+<tr>
+<td><strong>Technical Debt</strong></td>
+<td>Moderate</td>
+<td>19 TODOs/FIXMEs identified requiring attention</td>
+</tr>
+</tbody>
+</table>
+<h3 id="strategic-recommendations">Strategic Recommendations</h3>
+<ol type="1">
+<li><strong>Immediate Priority:</strong> Refactor rate limiting
+mechanism (currently acknowledged as “hacky”)</li>
+<li><strong>Short-term:</strong> Enable disabled features (HITL,
+recursive decomposition, value sampling)</li>
+<li><strong>Medium-term:</strong> Expand test coverage and add
+performance benchmarks</li>
+<li><strong>Long-term:</strong> Build streaming pipeline support and
+enhanced observability</li>
+</ol>
+<hr />
+<h2 id="current-implementation-analysis">Current Implementation
+Analysis</h2>
+<h3 id="architecture-overview">Architecture Overview</h3>
+<p>DocETL employs a sophisticated <strong>pull-based Directed Acyclic
+Graph (DAG)</strong> execution model that enables efficient, lazy
+evaluation of data processing pipelines.</p>
+<h4 id="execution-flow">Execution Flow</h4>
+<pre><code>                    ┌─────────────────┐
+                    │   YAML Config   │
+                    │   or Python API │
+                    └────────┬────────┘
+                             │
+                    ┌────────▼────────┐
+                    │  BUILD PHASE    │
+                    │ - Parse config  │
+                    │ - Create DAG    │
+                    │ - Validate ops  │
+                    └────────┬────────┘
+                             │
+                    ┌────────▼────────┐
+                    │ EXECUTION PHASE │
+                    │ - Pull from     │
+                    │   output node   │
+                    │ - Lazy evaluate │
+                    │ - Cache results │
+                    └────────┬────────┘
+                             │
+                    ┌────────▼────────┐
+                    │  OUTPUT (JSON)  │
+                    └─────────────────┘</code></pre>
+<h4 id="core-components">Core Components</h4>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 18%" />
+<col style="width: 48%" />
+</colgroup>
+<thead>
+<tr>
+<th>Component</th>
+<th>File</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>DSLRunner</strong></td>
+<td><code>docetl/runner.py</code></td>
+<td>Orchestrates pipeline execution, manages build/run phases</td>
+</tr>
+<tr>
+<td><strong>OpContainer</strong></td>
+<td><code>docetl/containers.py</code></td>
+<td>DAG node wrapper, implements lazy evaluation and caching</td>
+</tr>
+<tr>
+<td><strong>ConfigWrapper</strong></td>
+<td><code>docetl/config_wrapper.py</code></td>
+<td>Configuration management, API keys, rate limiting</td>
+</tr>
+<tr>
+<td><strong>APIWrapper</strong></td>
+<td><code>docetl/operations/utils/api.py</code></td>
+<td>LLM API abstraction, retry logic, cost tracking</td>
+</tr>
+<tr>
+<td><strong>BaseOperation</strong></td>
+<td><code>docetl/operations/base.py</code></td>
+<td>Abstract base class for all operations</td>
+</tr>
+</tbody>
+</table>
+<h3 id="core-capabilities">Core Capabilities</h3>
+<h4 id="operations-library-18-total">Operations Library (18 Total)</h4>
+<p><strong>LLM-Based Operations (11):</strong></p>
+<table>
+<colgroup>
+<col style="width: 32%" />
+<col style="width: 26%" />
+<col style="width: 41%" />
+</colgroup>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Purpose</th>
+<th>Key Features</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>map</code></td>
+<td>Transform individual items</td>
+<td>Jinja2 prompts, batching, tool calling</td>
+</tr>
+<tr>
+<td><code>parallel_map</code></td>
+<td>Parallel item transformation</td>
+<td>Multi-threaded execution</td>
+</tr>
+<tr>
+<td><code>filter</code></td>
+<td>Filter items by LLM condition</td>
+<td>Boolean output schema</td>
+</tr>
+<tr>
+<td><code>reduce</code></td>
+<td>Aggregate grouped data</td>
+<td>Batch/incremental/parallel strategies</td>
+</tr>
+<tr>
+<td><code>resolve</code></td>
+<td>Entity resolution/deduplication</td>
+<td>Embedding-based blocking</td>
+</tr>
+<tr>
+<td><code>equijoin</code></td>
+<td>Join two datasets</td>
+<td>Blocking conditions + LLM validation</td>
+</tr>
+<tr>
+<td><code>cluster</code></td>
+<td>Group similar items</td>
+<td>Embedding clustering + summarization</td>
+</tr>
+<tr>
+<td><code>rank</code></td>
+<td>Order items by relevance</td>
+<td>Embedding + LLM reranking</td>
+</tr>
+<tr>
+<td><code>topk</code></td>
+<td>Select top-K items</td>
+<td>Embedding/FTS/LLM comparison</td>
+</tr>
+<tr>
+<td><code>extract</code></td>
+<td>Extract document sections</td>
+<td>Schema-based extraction</td>
+</tr>
+<tr>
+<td><code>link_resolve</code></td>
+<td>Resolve external references</td>
+<td>Cross-dataset linking</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Code-Based Operations (3):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>code_map</code></td>
+<td>Python function transformation</td>
+</tr>
+<tr>
+<td><code>code_reduce</code></td>
+<td>Python aggregation</td>
+</tr>
+<tr>
+<td><code>code_filter</code></td>
+<td>Python filtering</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Data Manipulation Operations (4):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>split</code></td>
+<td>Chunk documents by tokens/delimiter</td>
+</tr>
+<tr>
+<td><code>unnest</code></td>
+<td>Flatten nested lists/dicts</td>
+</tr>
+<tr>
+<td><code>gather</code></td>
+<td>Add peripheral context to chunks</td>
+</tr>
+<tr>
+<td><code>sample</code></td>
+<td>Sample items (uniform, outliers, topK)</td>
+</tr>
+</tbody>
+</table>
+<h4 id="llm-integration">LLM Integration</h4>
+<p>DocETL leverages <strong>litellm</strong> for universal LLM provider
+support:</p>
+<p><strong>Supported Providers:</strong> - OpenAI (GPT-4, GPT-4o,
+GPT-4o-mini) - Anthropic (Claude 3, Claude 3.5) - AWS Bedrock (multiple
+models) - Google Gemini - Ollama (local models) - Azure OpenAI -
+HuggingFace - 100+ additional providers</p>
+<p><strong>Key Features:</strong> - <strong>Cost Tracking:</strong>
+Automatic per-operation cost calculation - <strong>Rate
+Limiting:</strong> Token and call-based limiting with configurable
+thresholds - <strong>Retry Logic:</strong> Exponential backoff for rate
+limits and errors - <strong>Fallback Models:</strong> Configurable model
+chains for reliability - <strong>Caching:</strong> LRU cache (1000
+items) for repeated calls</p>
+<h4 id="optimization-systems">Optimization Systems</h4>
+<p><strong>V1 Optimizer:</strong> - Sample-based optimization -
+Operation-specific optimizers (map, reduce, join) - Cost-based plan
+selection</p>
+<p><strong>MOAR Optimizer (Multi-Objective Optimization via
+Reasoning):</strong> - Monte Carlo Tree Search with UCB - Pareto
+frontier management - LLM-driven directive system - 28 optimization
+directive types</p>
+<h3 id="technology-stack">Technology Stack</h3>
+<h4 id="backend">Backend</h4>
+<table>
+<thead>
+<tr>
+<th>Technology</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python 3.10+</td>
+<td>Runtime</td>
+</tr>
+<tr>
+<td>FastAPI</td>
+<td>Backend server for DocWrangler</td>
+</tr>
+<tr>
+<td>Pydantic 2.9+</td>
+<td>Data validation and serialization</td>
+</tr>
+<tr>
+<td>Pandas 2.3+</td>
+<td>Data manipulation</td>
+</tr>
+<tr>
+<td>scikit-learn 1.5+</td>
+<td>ML utilities (clustering, embeddings)</td>
+</tr>
+<tr>
+<td>litellm 1.75+</td>
+<td>LLM provider abstraction</td>
+</tr>
+</tbody>
+</table>
+<h4 id="frontend-docwrangler">Frontend (DocWrangler)</h4>
+<table>
+<thead>
+<tr>
+<th>Technology</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Next.js</td>
+<td>React framework</td>
+</tr>
+<tr>
+<td>TypeScript</td>
+<td>Type-safe JavaScript</td>
+</tr>
+<tr>
+<td>Tailwind CSS</td>
+<td>Styling</td>
+</tr>
+</tbody>
+</table>
+<h4 id="development">Development</h4>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pytest</td>
+<td>Testing framework</td>
+</tr>
+<tr>
+<td>mypy</td>
+<td>Static type checking (strict mode)</td>
+</tr>
+<tr>
+<td>ruff</td>
+<td>Linting</td>
+</tr>
+<tr>
+<td>pre-commit</td>
+<td>Git hooks</td>
+</tr>
+<tr>
+<td>MkDocs</td>
+<td>Documentation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inputoutput-formats">Input/Output Formats</h3>
+<p><strong>Supported Input:</strong> - JSON, CSV, JSONL files -
+In-memory Python lists, DataFrames - PDFs, DOCX, XLSX, PPTX (with
+parsing extras) - Audio files (with whisper parsing) - Web pages (URL
+parsing)</p>
+<p><strong>Supported Output:</strong> - JSON files - CSV files -
+In-memory results via Python API</p>
+<hr />
+<h2 id="gap-analysis">Gap Analysis</h2>
+<h3 id="code-quality-gaps">Code Quality Gaps</h3>
+<h4 id="identified-todos-and-fixmes-19-total">Identified TODOs and
+FIXMEs (19 Total)</h4>
+<p><strong>Critical Priority (Rate Limiting &amp;
+Reliability):</strong></p>
+<table>
+<colgroup>
+<col style="width: 40%" />
+<col style="width: 28%" />
+<col style="width: 32%" />
+</colgroup>
+<thead>
+<tr>
+<th>Location</th>
+<th>Issue</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>operations/utils/api.py</code></td>
+<td>Rate limit handling is “really hacky”</td>
+<td>System reliability</td>
+</tr>
+<tr>
+<td><code>operations/utils/api.py</code></td>
+<td>HITL for timeout handling not implemented</td>
+<td>User experience</td>
+</tr>
+<tr>
+<td><code>operations/utils/api.py</code></td>
+<td>Gemini additionalProperties workaround</td>
+<td>Provider compatibility</td>
+</tr>
+</tbody>
+</table>
+<p><strong>High Priority (Optimization Features):</strong></p>
+<table>
+<colgroup>
+<col style="width: 40%" />
+<col style="width: 28%" />
+<col style="width: 32%" />
+</colgroup>
+<thead>
+<tr>
+<th>Location</th>
+<th>Issue</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>optimizers/reduce_optimizer.py</code></td>
+<td>Value sampling disabled (agent unreliable)</td>
+<td>Optimization quality</td>
+</tr>
+<tr>
+<td><code>optimizers/reduce_optimizer.py</code></td>
+<td>Recursive decomposition not enabled</td>
+<td>Advanced optimization</td>
+</tr>
+<tr>
+<td><code>optimizers/reduce_optimizer.py</code></td>
+<td>Better scoring method needed (pairwise)</td>
+<td>Accuracy</td>
+</tr>
+<tr>
+<td><code>optimizers/join_optimizer.py</code></td>
+<td>Blocking rule user confirmation needed</td>
+<td>Usability</td>
+</tr>
+<tr>
+<td><code>optimizers/join_optimizer.py</code></td>
+<td>Better pair sampling plan needed</td>
+<td>Performance</td>
+</tr>
+<tr>
+<td><code>optimizers/join_optimizer.py</code></td>
+<td>Selectivity estimation unclear</td>
+<td>Cost prediction</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Medium Priority (Code Quality):</strong></p>
+<table>
+<colgroup>
+<col style="width: 40%" />
+<col style="width: 28%" />
+<col style="width: 32%" />
+</colgroup>
+<thead>
+<tr>
+<th>Location</th>
+<th>Issue</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>optimizers/map_optimizer/config_generators.py</code></td>
+<td>Peripheral chunk sizes need tuning</td>
+<td>Accuracy</td>
+</tr>
+<tr>
+<td><code>optimizers/map_optimizer/plan_generators.py</code></td>
+<td>Metadata handling unclear</td>
+<td>Optimization</td>
+</tr>
+<tr>
+<td><code>operations/equijoin.py</code></td>
+<td>Retry on validation failure not supported</td>
+<td>Robustness</td>
+</tr>
+<tr>
+<td><code>operations/map.py</code></td>
+<td>Tool data class not used for validation</td>
+<td>Consistency</td>
+</tr>
+<tr>
+<td><code>parsing_tools.py</code></td>
+<td>Implementation unclear</td>
+<td>Maintainability</td>
+</tr>
+<tr>
+<td><code>console.py</code></td>
+<td>Password input not handled</td>
+<td>Security</td>
+</tr>
+<tr>
+<td><code>dataset.py</code></td>
+<td>Backward compatibility shim present</td>
+<td>Technical debt</td>
+</tr>
+<tr>
+<td><code>__init__.py</code></td>
+<td>litellm issue #7560 workaround</td>
+<td>Dependency</td>
+</tr>
+</tbody>
+</table>
+<h3 id="feature-gaps">Feature Gaps</h3>
+<table>
+<colgroup>
+<col style="width: 28%" />
+<col style="width: 46%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Current State</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Human-in-the-Loop (HITL)</strong></td>
+<td>Not implemented</td>
+<td>Cannot handle edge cases requiring human intervention</td>
+</tr>
+<tr>
+<td><strong>Streaming Pipelines</strong></td>
+<td>Not supported</td>
+<td>Cannot process real-time data streams</td>
+</tr>
+<tr>
+<td><strong>Webhook Triggers</strong></td>
+<td>Not available</td>
+<td>No event-driven pipeline execution</td>
+</tr>
+<tr>
+<td><strong>Pipeline Versioning</strong></td>
+<td>Basic</td>
+<td>Limited rollback and A/B testing capabilities</td>
+</tr>
+<tr>
+<td><strong>Multi-tenant Support</strong></td>
+<td>Not designed</td>
+<td>Cannot isolate resources per user/org</td>
+</tr>
+<tr>
+<td><strong>Audit Logging</strong></td>
+<td>Minimal</td>
+<td>Limited compliance and debugging trail</td>
+</tr>
+</tbody>
+</table>
+<h3 id="testing-gaps">Testing Gaps</h3>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 62%" />
+<col style="width: 17%" />
+</colgroup>
+<thead>
+<tr>
+<th>Area</th>
+<th>Current Coverage</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Unit Tests</strong></td>
+<td>Good (10k+ LOC)</td>
+<td>Some operations lack edge case coverage</td>
+</tr>
+<tr>
+<td><strong>Integration Tests</strong></td>
+<td>Moderate</td>
+<td>End-to-end pipeline tests limited</td>
+</tr>
+<tr>
+<td><strong>Performance Tests</strong></td>
+<td>Minimal</td>
+<td>No benchmark suite</td>
+</tr>
+<tr>
+<td><strong>Load Tests</strong></td>
+<td>None</td>
+<td>No stress testing framework</td>
+</tr>
+<tr>
+<td><strong>Security Tests</strong></td>
+<td>None</td>
+<td>No penetration testing or fuzzing</td>
+</tr>
+</tbody>
+</table>
+<h3 id="documentation-gaps">Documentation Gaps</h3>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Current State</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tutorials</strong></td>
+<td>Good</td>
+<td>Video walkthroughs missing</td>
+</tr>
+<tr>
+<td><strong>API Reference</strong></td>
+<td>Complete</td>
+<td>Some methods lack examples</td>
+</tr>
+<tr>
+<td><strong>Architecture</strong></td>
+<td>Basic</td>
+<td>No ADRs (Architecture Decision Records)</td>
+</tr>
+<tr>
+<td><strong>Troubleshooting</strong></td>
+<td>Limited</td>
+<td>Common issues guide needed</td>
+</tr>
+<tr>
+<td><strong>Migration Guide</strong></td>
+<td>Missing</td>
+<td>Version upgrade guidance absent</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="enhancement-recommendations">Enhancement Recommendations</h2>
+<h3 id="performance-enhancements">Performance Enhancements</h3>
+<h4 id="refactor-rate-limiting-system">1. Refactor Rate Limiting
+System</h4>
+<p><strong>Priority:</strong> Critical</p>
+<p><strong>Current Issue:</strong> The rate limiting implementation is
+acknowledged as “hacky” with hardcoded backoff values.</p>
+<p><strong>Recommendation:</strong> - Implement token bucket algorithm
+with sliding window - Add adaptive rate limiting based on provider
+response headers - Support per-model rate limits - Add circuit breaker
+pattern for failing providers</p>
+<p><strong>Files to Modify:</strong> -
+<code>docetl/operations/utils/api.py</code> -
+<code>docetl/config_wrapper.py</code></p>
+<h4 id="enhanced-caching-strategy">2. Enhanced Caching Strategy</h4>
+<p><strong>Priority:</strong> High</p>
+<p><strong>Recommendations:</strong> - Implement multi-tier caching
+(memory + disk + distributed) - Add cache warming for predictable
+workloads - Support TTL-based cache invalidation - Add cache statistics
+and monitoring</p>
+<h4 id="parallel-execution-improvements">3. Parallel Execution
+Improvements</h4>
+<p><strong>Priority:</strong> Medium</p>
+<p><strong>Recommendations:</strong> - Implement work-stealing scheduler
+for better load balancing - Add async/await support for I/O-bound
+operations - Support distributed execution across multiple nodes - Add
+progress estimation based on historical data</p>
+<h3 id="feature-enhancements">Feature Enhancements</h3>
+<h4 id="human-in-the-loop-hitl-support">1. Human-in-the-Loop (HITL)
+Support</h4>
+<p><strong>Priority:</strong> High</p>
+<p><strong>Requirements:</strong> - Pause pipeline execution for human
+review - Queue system for pending reviews - Approval/rejection with
+feedback - Resume pipeline with human input</p>
+<p><strong>Proposed Design:</strong></p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">operations</span><span class="kw">:</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> classify_document</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> map</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">hitl</span><span class="kw">:</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">enabled</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">confidence_threshold</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.7</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">timeout_minutes</span><span class="kw">:</span><span class="at"> </span><span class="dv">60</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">fallback</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;skip&quot;</span></span></code></pre></div>
+<h4 id="streaming-pipeline-support">2. Streaming Pipeline Support</h4>
+<p><strong>Priority:</strong> Medium</p>
+<p><strong>Requirements:</strong> - Accept streaming inputs (Kafka,
+webhooks) - Incremental processing without full recomputation -
+Windowing and watermarking for time-based aggregations - Exactly-once
+processing guarantees</p>
+<h4 id="enhanced-monitoring-and-observability">3. Enhanced Monitoring
+and Observability</h4>
+<p><strong>Priority:</strong> Medium</p>
+<p><strong>Recommendations:</strong> - OpenTelemetry integration for
+distributed tracing - Prometheus metrics endpoint - Grafana dashboard
+templates - Alerting for cost anomalies and failures</p>
+<h4 id="pipeline-versioning-and-ab-testing">4. Pipeline Versioning and
+A/B Testing</h4>
+<p><strong>Priority:</strong> Low</p>
+<p><strong>Requirements:</strong> - Version control for pipeline
+configurations - Shadow mode execution for testing - Traffic splitting
+between pipeline versions - Automatic rollback on quality
+degradation</p>
+<h3 id="technical-debt-resolution">Technical Debt Resolution</h3>
+<h4 id="remove-backward-compatibility-shims">1. Remove Backward
+Compatibility Shims</h4>
+<p><strong>Priority:</strong> Medium</p>
+<p><strong>Affected Files:</strong> - <code>docetl/dataset.py</code>
+(line 269 FIXME)</p>
+<p><strong>Action:</strong> Create migration guide and remove deprecated
+code paths</p>
+<h4 id="standardize-error-handling">2. Standardize Error Handling</h4>
+<p><strong>Priority:</strong> Medium</p>
+<p><strong>Recommendations:</strong> - Create custom exception hierarchy
+- Standardize error messages with error codes - Add structured error
+context for debugging - Implement error aggregation for batch
+operations</p>
+<h4 id="improve-type-safety">3. Improve Type Safety</h4>
+<p><strong>Priority:</strong> Low</p>
+<p><strong>Recommendations:</strong> - Enable stricter mypy rules - Add
+runtime type checking for public APIs - Use TypedDict for configuration
+dictionaries - Add Protocol classes for plugin interfaces</p>
+<h3 id="testing-improvements">Testing Improvements</h3>
+<h4 id="increase-test-coverage">1. Increase Test Coverage</h4>
+<p><strong>Priority:</strong> High</p>
+<p><strong>Recommendations:</strong> - Add property-based testing with
+Hypothesis - Create test fixtures for all operation types - Add negative
+test cases for error handling - Target 80%+ code coverage</p>
+<h4 id="performance-benchmark-suite">2. Performance Benchmark Suite</h4>
+<p><strong>Priority:</strong> Medium</p>
+<p><strong>Requirements:</strong> - Standardized benchmark datasets -
+Performance regression detection in CI - Memory profiling for large
+datasets - Cost benchmarks for LLM operations</p>
+<h4 id="integration-test-framework">3. Integration Test Framework</h4>
+<p><strong>Priority:</strong> Medium</p>
+<p><strong>Requirements:</strong> - End-to-end pipeline execution tests
+- Multi-operation pipeline tests - External service mock framework -
+Chaos testing for reliability</p>
+<h3 id="documentation-enhancements">Documentation Enhancements</h3>
+<h4 id="video-tutorials">1. Video Tutorials</h4>
+<p><strong>Priority:</strong> Medium</p>
+<p><strong>Topics:</strong> - Getting started with DocWrangler -
+Building your first pipeline - Optimization techniques - Advanced
+operation patterns</p>
+<h4 id="architecture-decision-records-adrs">2. Architecture Decision
+Records (ADRs)</h4>
+<p><strong>Priority:</strong> Low</p>
+<p><strong>Topics:</strong> - Why pull-based execution - LLM provider
+abstraction design - Caching strategy decisions - Optimization algorithm
+choices</p>
+<h4 id="troubleshooting-guide">3. Troubleshooting Guide</h4>
+<p><strong>Priority:</strong> Medium</p>
+<p><strong>Content:</strong> - Common error messages and solutions -
+Performance tuning checklist - Cost optimization strategies - Debug
+logging configuration</p>
+<h3 id="security-enhancements">Security Enhancements</h3>
+<h4 id="api-key-management">1. API Key Management</h4>
+<p><strong>Priority:</strong> High</p>
+<p><strong>Recommendations:</strong> - Support key rotation without
+restart - Add key validation on startup - Implement key masking in logs
+- Support secret managers (AWS Secrets Manager, HashiCorp Vault)</p>
+<h4 id="input-validation-hardening">2. Input Validation Hardening</h4>
+<p><strong>Priority:</strong> Medium</p>
+<p><strong>Recommendations:</strong> - Sanitize Jinja2 templates for
+injection - Validate JSON schemas against size limits - Add file path
+validation for traversal attacks - Rate limit API endpoints</p>
+<h4 id="audit-logging">3. Audit Logging</h4>
+<p><strong>Priority:</strong> Low</p>
+<p><strong>Requirements:</strong> - Log all pipeline executions with
+context - Track cost and usage by user/pipeline - Immutable audit log
+storage - Compliance-ready export format</p>
+<hr />
+<h2 id="roadmap-recommendations">Roadmap Recommendations</h2>
+<h3 id="quick-wins-1-2-weeks">Quick Wins (1-2 Weeks)</h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Effort</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Document existing TODOs with tracking issues</td>
+<td>Low</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Add cache statistics logging</td>
+<td>Low</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Create troubleshooting guide</td>
+<td>Low</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Add API key validation on startup</td>
+<td>Low</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="short-term-1-2-months">Short-Term (1-2 Months)</h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Effort</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Refactor rate limiting system</td>
+<td>Medium</td>
+<td>Critical</td>
+</tr>
+<tr>
+<td>Enable HITL basic support</td>
+<td>Medium</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Add performance benchmark suite</td>
+<td>Medium</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Increase test coverage to 80%</td>
+<td>Medium</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<h3 id="medium-term-3-6-months">Medium-Term (3-6 Months)</h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Effort</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Implement streaming pipeline support</td>
+<td>High</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Add OpenTelemetry integration</td>
+<td>Medium</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Build migration guide and remove deprecated code</td>
+<td>Medium</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Create video tutorial series</td>
+<td>Medium</td>
+<td>Medium</td>
+</tr>
+</tbody>
+</table>
+<h3 id="long-term-6-12-months">Long-Term (6-12 Months)</h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Effort</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Multi-tenant support</td>
+<td>High</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Distributed execution framework</td>
+<td>High</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Pipeline versioning and A/B testing</td>
+<td>High</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Full security audit and hardening</td>
+<td>High</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="appendix-key-file-reference">Appendix: Key File Reference</h2>
+<h3 id="core-execution">Core Execution</h3>
+<ul>
+<li><code>docetl/runner.py</code> - DSLRunner orchestration</li>
+<li><code>docetl/containers.py</code> - OpContainer DAG nodes</li>
+<li><code>docetl/api.py</code> - Python API interface</li>
+<li><code>docetl/cli.py</code> - Command-line interface</li>
+</ul>
+<h3 id="operations">Operations</h3>
+<ul>
+<li><code>docetl/operations/base.py</code> - BaseOperation abstract
+class</li>
+<li><code>docetl/operations/map.py</code> - Map and ParallelMap</li>
+<li><code>docetl/operations/reduce.py</code> - Reduce operation</li>
+<li><code>docetl/operations/resolve.py</code> - Entity resolution</li>
+<li><code>docetl/operations/utils/api.py</code> - LLM API wrapper</li>
+</ul>
+<h3 id="optimization">Optimization</h3>
+<ul>
+<li><code>docetl/optimizer.py</code> - Optimizer orchestration</li>
+<li><code>docetl/optimizers/map_optimizer/</code> - Map
+optimization</li>
+<li><code>docetl/optimizers/reduce_optimizer.py</code> - Reduce
+optimization</li>
+<li><code>docetl/moar/MOARSearch.py</code> - MOAR algorithm</li>
+</ul>
+<h3 id="configuration">Configuration</h3>
+<ul>
+<li><code>docetl/config_wrapper.py</code> - Configuration
+management</li>
+<li><code>docetl/schemas.py</code> - Pydantic schemas</li>
+<li><code>pyproject.toml</code> - Project configuration</li>
+</ul>
+<hr />
+<p><em>Report generated for DocETL v0.2.5</em> <em>Analysis conducted:
+December 29, 2025</em></p>
+</body>
+</html>

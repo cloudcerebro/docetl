@@ -9,7 +9,8 @@
 
 DocETL is a tool for creating and executing data processing pipelines, especially suited for complex document processing tasks. It offers:
 
-1. An interactive UI playground for iterative prompt engineering and pipeline development
+1. An interactive UI plapython3 -m venv .venv
+yground for iterative prompt engineering and pipeline development
 2. A Python package for running production pipelines from the command line or Python code
 
 > 💡 **Need Help Writing Your Pipeline?**  
